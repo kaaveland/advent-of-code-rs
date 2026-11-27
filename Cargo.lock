@@ -90,6 +90,7 @@ dependencies = [
  "time",
  "y2015",
  "y2016",
+ "y2017",
  "y2018",
  "y2019",
  "y2020",
@@ -2394,6 +2395,20 @@ dependencies = [
  "rayon",
  "regex",
  "serde_json",
+ "shared",
+]
+
+[[package]]
+name = "y2017"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "fxhash",
+ "itertools",
+ "nom",
+ "quickcheck",
+ "rayon",
+ "regex",
  "shared",
 ]
 

@@ -12,6 +12,7 @@ pub mod dl_data;
 pub const YEARS: &[(u16, &[Answer])] = &[
     (2015, &y2015::SOLUTIONS),
     (2016, &y2016::SOLUTIONS),
+    (2017, &y2017::SOLUTIONS),
     (2018, &y2018::SOLUTIONS),
     (2019, &y2019::SOLUTIONS),
     (2020, &y2020::SOLUTIONS),
