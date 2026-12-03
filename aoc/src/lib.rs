@@ -21,6 +21,7 @@ pub const YEARS: &[(u16, &[Answer])] = &[
     (2023, &y2023::SOLUTIONS),
     (2024, &y2024::SOLUTIONS),
     (2025, y2025::SOLUTIONS),
+    (2026, y2026::SOLUTIONS),
 ];
 
 pub fn available_years() -> Vec<u16> {

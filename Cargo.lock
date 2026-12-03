@@ -99,6 +99,7 @@ dependencies = [
  "y2023",
  "y2024",
  "y2025",
+ "y2026",
 ]
 
 [[package]]
@@ -2521,6 +2522,25 @@ dependencies = [
 
 [[package]]
 name = "y2025"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bit-set",
+ "fxhash",
+ "highs",
+ "is_close",
+ "itertools",
+ "nom",
+ "once_cell",
+ "quickcheck",
+ "rand 0.8.6",
+ "rayon",
+ "regex",
+ "shared",
+]
+
+[[package]]
+name = "y2026"
 version = "0.1.0"
 dependencies = [
  "anyhow",
