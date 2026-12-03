@@ -24,8 +24,8 @@ These runtimes are for all the puzzles in each year, ran with `hyperfine -N --wa
 - 2021: ✅ Time (mean ± σ):     101.0 ms ± 2.8 ms
 - 2020: ✅ Time (mean ± σ):     601.8 ms ± 10.7 ms
 - 2019: ✅ Time (mean ± σ):     291.8 ms ± 12.3 ms
-- 2018: ✅ Time (mean ± σ):     232.7 ms ± 14.1 ms
-- 2016: ✅ Time (mean ± σ):     970.3 ms ± 18.6 ms
+- 2018: ✅ Time (mean ± σ):     209.7 ms ± 6.9 ms
+- 2016: ✅ Time (mean ± σ):     451.9 ms ± 60.7 ms
 - 2015: ✅ Time (mean ± σ):     164.2 ms ± 18.8 ms
 
 Usage
