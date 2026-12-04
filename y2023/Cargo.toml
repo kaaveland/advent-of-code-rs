@@ -17,3 +17,6 @@ rand = "0.8.5"
 
 [dev-dependencies]
 quickcheck.workspace = true
+
+[lints]
+workspace = true

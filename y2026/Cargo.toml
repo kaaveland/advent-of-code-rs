@@ -19,3 +19,6 @@ highs = "2.0.0"
 
 [dev-dependencies]
 quickcheck.workspace = true
+
+[lints]
+workspace = true
