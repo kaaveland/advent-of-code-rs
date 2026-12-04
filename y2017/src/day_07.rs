@@ -1,5 +1,5 @@
 use anyhow::anyhow;
-use fxhash::FxHashSet;
+use fxhash::{FxHashMap, FxHashSet};
 use nom::branch::alt;
 use nom::bytes::complete::tag;
 use nom::character::complete::{alpha1, digit1, space1};
@@ -7,6 +7,7 @@ use nom::combinator::{map, map_res};
 use nom::multi::separated_list1;
 use nom::sequence::{delimited, preceded, terminated};
 use nom::IResult;
+use std::ops::ControlFlow;
 
 fn parse_prog(s: &str) -> IResult<&str, &str> {
     terminated(alpha1, alt((space1, tag(", "))))(s)
@@ -24,7 +25,7 @@ fn parse_id(s: &str) -> IResult<&str, &str> {
 
 struct Expr<'a> {
     id: &'a str,
-    _weight: u32,
+    weight: u32,
     children: Vec<&'a str>,
 }
 
@@ -39,7 +40,7 @@ fn parse_expr(s: &'_ str) -> IResult<&'_ str, Expr<'_>> {
         s,
         Expr {
             id,
-            _weight: weight,
+            weight: weight,
             children,
         },
     ))
@@ -64,6 +65,54 @@ pub fn part_1(s: &str) -> anyhow::Result<String> {
         Ok(diff[0].to_string())
     } else {
         Err(anyhow!("Found != 1 solutions: {diff:?}"))
+    }
+}
+
+fn check(id: &str, nodes: &FxHashMap<&str, &Expr<'_>>) -> anyhow::Result<ControlFlow<u32, u32>> {
+    let node = nodes
+        .get(id)
+        .ok_or_else(|| anyhow!("Unknown program {id}"))?;
+
+    let mut sums = Vec::with_capacity(node.children.len());
+    for child in &node.children {
+        match check(child, nodes)? {
+            ControlFlow::Break(ans) => return Ok(ControlFlow::Break(ans)),
+            ControlFlow::Continue(w) => sums.push(w),
+        }
+    }
+
+    if sums.len() >= 3 {
+        if let Some(odd) = sums
+            .iter()
+            .position(|&w| sums.iter().filter(|&&x| x == w).count() == 1)
+        {
+            let target = sums[(odd + 1) % sums.len()];
+            let child = nodes[node.children[odd]];
+            let fixed = child.weight as i64 + target as i64 - sums[odd] as i64;
+            return Ok(ControlFlow::Break(u32::try_from(fixed)?));
+        }
+    }
+
+    Ok(ControlFlow::Continue(
+        node.weight + sums.iter().sum::<u32>(),
+    ))
+}
+
+pub fn part_2(s: &str) -> anyhow::Result<String> {
+    let exprs = parse(s)?;
+    let nodes: FxHashMap<_, _> = exprs.iter().map(|e| (e.id, e)).collect();
+    let children: FxHashSet<_> = exprs
+        .iter()
+        .flat_map(|e| e.children.iter().copied())
+        .collect();
+    let root = exprs
+        .iter()
+        .find(|e| !children.contains(e.id))
+        .ok_or_else(|| anyhow!("No root found"))?;
+
+    match check(root.id, &nodes)? {
+        ControlFlow::Break(w) => Ok(w.to_string()),
+        ControlFlow::Continue(_) => Err(anyhow!("Tower is already balanced")),
     }
 }
 
