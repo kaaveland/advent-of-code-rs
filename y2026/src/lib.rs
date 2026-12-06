@@ -6,6 +6,7 @@ mod day_02;
 mod day_03;
 mod day_04;
 mod day_05;
+mod day_06;
 
 pub const SOLUTIONS: &[Answer] = &[
     SolvedBoth {
@@ -27,5 +28,9 @@ pub const SOLUTIONS: &[Answer] = &[
     SolvedBoth {
         part_1: day_05::part_1,
         part_2: day_05::part_2,
+    },
+    SolvedBoth {
+        part_1: day_06::part_1,
+        part_2: day_06::part_2,
     },
 ];
