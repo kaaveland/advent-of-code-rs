@@ -1,5 +1,6 @@
 use anyhow::{anyhow, Context};
 use fxhash::FxHashMap;
+use highs::{Col, HighsModelStatus, RowProblem, Sense};
 use nom::branch::alt;
 use nom::bytes::complete::tag;
 use nom::character::complete::{alpha1, i32};
@@ -97,6 +98,65 @@ pub fn part_1(s: &str) -> anyhow::Result<String> {
     Ok(format!("{x},{y}"))
 }
 
+// Solve one axis of the location system with HiGHS.
+//
+// Every instruction is a linear equation over the unknown coordinates:
+// - `Z is at a,b`           =>  Z           = a
+// - `Z is dx,dy from A`     =>  Z - A       = dx
+// - `Z is between A and B`  =>  2Z - A - B  = 0
+fn solve_dim(nodes: &[Node], target: &str, dim: fn(i32, i32) -> i32) -> anyhow::Result<f64> {
+    // HiGHS numbers columns in the order they're added; `Col` doesn't expose that, so track it.
+    fn col<'a>(
+        pb: &mut RowProblem,
+        cols: &mut FxHashMap<&'a str, (Col, usize)>,
+        name: &'a str,
+    ) -> Col {
+        let next = cols.len();
+        cols.entry(name)
+            .or_insert_with(|| (pb.add_column(0.0, f64::NEG_INFINITY..=f64::INFINITY), next))
+            .0
+    }
+    let mut pb = RowProblem::default();
+    let mut cols = FxHashMap::default();
+    // RowProblem wants all columns declared before any rows, so collect the rows first.
+    let mut rows: Vec<(f64, Vec<(Col, f64)>)> = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        let mut col = |name| col(&mut pb, &mut cols, name);
+        let z = col(&node.id);
+        let row = match &node.edge {
+            Edge::At(x, y) => (dim(*x, *y) as f64, vec![(z, 1.0)]),
+            Edge::Delta(dx, dy, a) => (dim(*dx, *dy) as f64, vec![(z, 1.0), (col(a), -1.0)]),
+            Edge::Between(a, b) if a == b => (0.0, vec![(z, 2.0), (col(a), -2.0)]),
+            Edge::Between(a, b) => (0.0, vec![(z, 2.0), (col(a), -1.0), (col(b), -1.0)]),
+        };
+        rows.push(row);
+    }
+    let (_, target) = *cols.get(target).context("Target never mentioned")?;
+    for (rhs, coefs) in rows {
+        pb.add_row(rhs..=rhs, coefs);
+    }
+    let solved = pb
+        .try_optimise(Sense::Minimise)
+        .map_err(|status| anyhow!("HiGHS rejected the model: {status:?}"))?
+        .solve();
+    if solved.status() != HighsModelStatus::Optimal {
+        return Err(anyhow!("No solution: {:?}", solved.status()));
+    }
+    Ok(solved.get_solution().columns()[target])
+}
+
+fn locate(s: &str, target: &str) -> anyhow::Result<(i64, i64)> {
+    let nodes = parse(s)?;
+    let x = solve_dim(&nodes, target, |x, _| x)?;
+    let y = solve_dim(&nodes, target, |_, y| y)?;
+    Ok((x.round() as i64, y.round() as i64))
+}
+
+pub fn part_2(s: &str) -> anyhow::Result<String> {
+    let (x, y) = locate(s, "X")?;
+    Ok(format!("{x},{y}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +178,11 @@ D is between E and B
             id: "SHOVEL".to_string(),
             edge: Edge::Between("F".to_string(), "C".to_string())
         }))
+    }
+
+    #[test]
+    fn test_solver_finds_example_shovel() {
+        assert_eq!(locate(EX, "SHOVEL").unwrap(), (10185, 13797));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use shared::Answer;
-use shared::Answer::{SolvedBoth, SolvedOne};
+use shared::Answer::SolvedBoth;
 
 mod day_01;
 mod day_02;
@@ -35,8 +35,9 @@ pub const SOLUTIONS: &[Answer] = &[
         part_1: day_06::part_1,
         part_2: day_06::part_2,
     },
-    SolvedOne {
+    SolvedBoth {
         part_1: day_07::part_1,
+        part_2: day_07::part_2,
     },
     SolvedBoth {
         part_1: day_08::part_1,
