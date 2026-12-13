@@ -5,7 +5,6 @@ edition.workspace = true
 
 [dependencies]
 shared = { path = "../shared" }
-regex.workspace = true
 itertools.workspace = true
 rayon.workspace = true
 fxhash.workspace = true

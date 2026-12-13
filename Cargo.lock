@@ -2370,12 +2370,10 @@ name = "y2015"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "chrono",
  "fxhash",
  "itertools",
  "md5",
  "nom",
- "quickcheck",
  "rayon",
  "regex",
  "serde_json",
@@ -2387,15 +2385,12 @@ name = "y2016"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "chrono",
  "fxhash",
  "itertools",
  "md-5",
  "nom",
- "quickcheck",
  "rayon",
  "regex",
- "serde_json",
  "shared",
 ]
 
@@ -2407,9 +2402,6 @@ dependencies = [
  "fxhash",
  "itertools",
  "nom",
- "quickcheck",
- "rayon",
- "regex",
  "shared",
 ]
 
@@ -2439,7 +2431,6 @@ dependencies = [
  "once_cell",
  "quickcheck",
  "rayon",
- "regex",
  "shared",
 ]
 
@@ -2452,7 +2443,6 @@ dependencies = [
  "itertools",
  "nom",
  "once_cell",
- "rayon",
  "regex",
  "shared",
 ]
@@ -2464,8 +2454,6 @@ dependencies = [
  "anyhow",
  "fxhash",
  "itertools",
- "nom",
- "once_cell",
  "rayon",
  "regex",
  "shared",
@@ -2478,8 +2466,6 @@ dependencies = [
  "anyhow",
  "fxhash",
  "itertools",
- "nom",
- "once_cell",
  "rayon",
  "regex",
  "shared",
@@ -2494,11 +2480,9 @@ dependencies = [
  "is_close",
  "itertools",
  "nom",
- "once_cell",
  "quickcheck",
  "rand 0.8.6",
  "rayon",
- "regex",
  "shared",
 ]
 
@@ -2509,12 +2493,9 @@ dependencies = [
  "anyhow",
  "bit-set",
  "fxhash",
- "is_close",
  "itertools",
  "nom",
- "once_cell",
  "quickcheck",
- "rand 0.8.6",
  "rayon",
  "regex",
  "shared",
@@ -2525,17 +2506,12 @@ name = "y2025"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "bit-set",
  "fxhash",
  "highs",
- "is_close",
  "itertools",
  "nom",
- "once_cell",
  "quickcheck",
- "rand 0.8.6",
  "rayon",
- "regex",
  "shared",
 ]
 
@@ -2544,17 +2520,12 @@ name = "y2026"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "bit-set",
  "fxhash",
  "highs",
- "is_close",
  "itertools",
  "nom",
- "once_cell",
  "quickcheck",
- "rand 0.8.6",
  "rayon",
- "regex",
  "shared",
 ]
 

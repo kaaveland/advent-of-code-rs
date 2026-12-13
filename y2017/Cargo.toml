@@ -11,14 +11,9 @@ repository.workspace = true
 [dependencies]
 shared = { path = "../shared" }
 anyhow.workspace = true
-regex.workspace = true
 itertools.workspace = true
-rayon.workspace = true
 fxhash.workspace = true
 nom.workspace = true
-
-[dev-dependencies]
-quickcheck.workspace = true
 
 [lints]
 workspace = true

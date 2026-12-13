@@ -7,7 +7,6 @@ edition.workspace = true
 shared = { path = "../shared" }
 regex.workspace = true
 itertools.workspace = true
-rayon.workspace = true
 fxhash.workspace = true
 nom.workspace = true
 once_cell.workspace = true
