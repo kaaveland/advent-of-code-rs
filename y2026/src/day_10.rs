@@ -141,10 +141,10 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
 
     let mut states = vec![robots];
     let mut work = BinaryHeap::new();
-    work.push(Reverse((h(&robots) as usize, 0, 0)));
+    work.push(Reverse((h(&robots) as usize, Reverse(0), 0)));
     let mut seen = FxHashSet::default();
 
-    while let Some(Reverse((_, cost, i))) = work.pop() {
+    while let Some(Reverse((_, Reverse(cost), i))) = work.pop() {
         let robots = states[i];
         if !seen.insert(robots) {
             continue;
@@ -171,7 +171,7 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
                 states.push(next);
                 work.push(Reverse((
                     cost + 1 + h(&next) as usize,
-                    cost + 1,
+                    Reverse(cost + 1),
                     states.len() - 1,
                 )));
             }
