@@ -1,5 +1,6 @@
-use fxhash::FxHashSet;
-use std::collections::VecDeque;
+use fxhash::{FxHashMap, FxHashSet};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 struct Map {
@@ -7,7 +8,7 @@ struct Map {
     tiles: FxHashSet<(usize, usize)>,
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 struct Robots {
     robots: [Option<(usize, usize)>; 16],
 }
@@ -91,6 +92,79 @@ pub fn part_1(s: &str) -> anyhow::Result<String> {
     Ok(format!("{n}"))
 }
 
+fn shelter_distances(map: &Map) -> FxHashMap<(usize, usize), usize> {
+    let mut dist = FxHashMap::default();
+    let mut work: VecDeque<_> = map.shelters.iter().flatten().map(|&s| (s, 0)).collect();
+    while let Some(((x, y), d)) = work.pop_front() {
+        if dist.contains_key(&(x, y)) {
+            continue;
+        }
+        dist.insert((x, y), d);
+        for n in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+            if map.tiles.contains(&n) && !dist.contains_key(&n) {
+                work.push_back((n, d + 1));
+            }
+        }
+    }
+    dist
+}
+
+fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
+    let dist = shelter_distances(map);
+    // admissible heuristic for a*: we're at least as far away from the goal state as the
+    // furthest robot is from a shelter
+    let h = |r: &Robots| {
+        r.robots
+            .iter()
+            .flatten()
+            .map(|p| dist[p])
+            .max()
+            .unwrap_or(0)
+    };
+
+    let mut work = BinaryHeap::new();
+    work.push(Reverse((h(&robots), 0, robots)));
+    let mut seen = FxHashSet::default();
+
+    while let Some(Reverse((_, cost, robots))) = work.pop() {
+        if !seen.insert(robots) {
+            continue;
+        }
+        if h(&robots) == 0 {
+            return cost;
+        }
+        for [dx, dy] in [[-1, 0], [1, 0], [0, -1], [0, 1]] {
+            let next = Robots {
+                robots: robots.robots.map(|r| {
+                    r.map(|(x, y)| {
+                        let n = (x.wrapping_add_signed(dx), y.wrapping_add_signed(dy));
+                        if map.tiles.contains(&n) {
+                            n
+                        } else {
+                            (x, y)
+                        }
+                    })
+                }),
+            };
+            if !seen.contains(&next) {
+                work.push(Reverse((cost + 1 + h(&next), cost + 1, next)));
+            }
+        }
+    }
+    panic!("Unable to shelter all bots");
+}
+
+pub fn part_2(s: &str) -> anyhow::Result<String> {
+    let n: usize = s
+        .split("\n\n")
+        .map(|s| {
+            let (bots, map) = parse(s);
+            broadcast_bfs(&map, bots)
+        })
+        .product();
+    Ok(format!("{n}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,17 +199,20 @@ mod tests {
     fn solve_ex1() {
         let (bots, map) = parse(EX1);
         assert_eq!(28, bfs(&map, bots));
+        assert_eq!(21, broadcast_bfs(&map, bots));
     }
 
     #[test]
     fn solve_ex2() {
         let (bots, map) = parse(EX2);
         assert_eq!(36, bfs(&map, bots));
+        assert_eq!(16, broadcast_bfs(&map, bots));
     }
 
     #[test]
     fn solve_ex3() {
         let (bots, map) = parse(EX3);
         assert_eq!(48, bfs(&map, bots));
+        assert_eq!(34, broadcast_bfs(&map, bots));
     }
 }
