@@ -1,4 +1,4 @@
-use fxhash::{FxHashMap, FxHashSet};
+use fxhash::FxHashSet;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, VecDeque};
 use tinyvec::ArrayVec;
@@ -6,7 +6,24 @@ use tinyvec::ArrayVec;
 #[derive(Debug, Clone, Eq, PartialEq)]
 struct Map {
     shelters: ArrayVec<[(u16, u16); 12]>,
-    tiles: FxHashSet<(u16, u16)>,
+    tiles: Vec<Tile>,
+    width: usize,
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+enum Tile {
+    Blocked,
+    Path,
+}
+
+impl Map {
+    fn index(&self, (x, y): (u16, u16)) -> usize {
+        y as usize * self.width + x as usize
+    }
+
+    fn is_path(&self, pos: (u16, u16)) -> bool {
+        self.tiles.get(self.index(pos)) == Some(&Tile::Path)
+    }
 }
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
@@ -15,7 +32,8 @@ struct Robots {
 }
 
 fn parse(s: &str) -> (Robots, Map) {
-    let mut tiles = FxHashSet::default();
+    let mut tiles = Vec::new();
+    let width = s.trim().lines().next().map_or(0, |l| l.trim().len());
     let mut shelters = ArrayVec::new();
     let mut robots = ArrayVec::new();
 
@@ -28,23 +46,22 @@ fn parse(s: &str) -> (Robots, Map) {
         let x = x as u16;
         let y = y as u16;
 
+        tiles.push(if ch == '#' { Tile::Blocked } else { Tile::Path });
         match ch {
-            '.' => {
-                tiles.insert((x, y));
-            }
-            '@' => {
-                tiles.insert((x, y));
-                robots.push((x, y));
-            }
-            'S' => {
-                tiles.insert((x, y));
-                shelters.push((x, y));
-            }
+            '@' => robots.push((x, y)),
+            'S' => shelters.push((x, y)),
             _ => {}
         }
     }
     assert_eq!(robots.len(), shelters.len());
-    (Robots { robots }, Map { shelters, tiles })
+    (
+        Robots { robots },
+        Map {
+            shelters,
+            tiles,
+            width,
+        },
+    )
 }
 
 fn bfs(map: &Map, robots: Robots) -> usize {
@@ -67,7 +84,7 @@ fn bfs(map: &Map, robots: Robots) -> usize {
             (row, col - 1),
             (row, col + 1),
         ] {
-            if !map.tiles.contains(&next) || robots.robots.contains(&next) {
+            if !map.is_path(next) || robots.robots.contains(&next) {
                 continue;
             }
             let mut moved = robots;
@@ -92,16 +109,17 @@ pub fn part_1(s: &str) -> anyhow::Result<String> {
     Ok(format!("{n}"))
 }
 
-fn shelter_distances(map: &Map) -> FxHashMap<(u16, u16), u16> {
-    let mut dist = FxHashMap::default();
+fn shelter_distances(map: &Map) -> Vec<u16> {
+    let mut dist = vec![u16::MAX; map.tiles.len()];
     let mut work: VecDeque<_> = map.shelters.iter().map(|&s| (s, 0)).collect();
     while let Some(((x, y), d)) = work.pop_front() {
-        if dist.contains_key(&(x, y)) {
+        let i = map.index((x, y));
+        if dist[i] != u16::MAX {
             continue;
         }
-        dist.insert((x, y), d);
+        dist[i] = d;
         for n in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
-            if map.tiles.contains(&n) && !dist.contains_key(&n) {
+            if map.is_path(n) && dist[map.index(n)] == u16::MAX {
                 work.push_back((n, d + 1));
             }
         }
@@ -113,7 +131,13 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
     let dist = shelter_distances(map);
     // admissible heuristic for a*: we're at least as far away from the goal state as the
     // furthest robot is from a shelter
-    let h = |r: &Robots| r.robots.iter().map(|p| dist[p]).max().unwrap_or(0);
+    let h = |r: &Robots| {
+        r.robots
+            .iter()
+            .map(|&p| dist[map.index(p)])
+            .max()
+            .unwrap_or(0)
+    };
 
     let mut states = vec![robots];
     let mut work = BinaryHeap::new();
@@ -135,7 +159,7 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
                     .iter()
                     .map(|&(x, y)| {
                         let n = (x.wrapping_add_signed(dx), y.wrapping_add_signed(dy));
-                        if map.tiles.contains(&n) {
+                        if map.is_path(n) {
                             n
                         } else {
                             (x, y)
