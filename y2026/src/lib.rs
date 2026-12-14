@@ -54,4 +54,7 @@ pub const SOLUTIONS: &[Answer] = &[
         part_1: day_10::part_1,
         part_2: day_10::part_2,
     },
+    SolvedOne {
+        part_1: day_11::part_1,
+    },
 ];
