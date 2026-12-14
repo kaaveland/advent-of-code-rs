@@ -1,0 +1,141 @@
+use fxhash::FxHashSet;
+use std::collections::VecDeque;
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+struct Map {
+    shelters: [Option<(usize, usize)>; 16],
+    tiles: FxHashSet<(usize, usize)>,
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+struct Robots {
+    robots: [Option<(usize, usize)>; 16],
+}
+
+fn parse(s: &str) -> (Robots, Map) {
+    let mut tiles = FxHashSet::default();
+    let mut shelters = [None; 16];
+    let mut shelter = 0;
+    let mut robots = [None; 16];
+    let mut robot = 0;
+
+    for (x, y, ch) in s.trim().lines().enumerate().flat_map(|(y, row)| {
+        row.trim()
+            .chars()
+            .enumerate()
+            .map(move |(x, ch)| (x, y, ch))
+    }) {
+        match ch {
+            '.' => {
+                tiles.insert((x, y));
+            }
+            '@' => {
+                tiles.insert((x, y));
+                robots[robot] = Some((x, y));
+                robot += 1;
+            }
+            'S' => {
+                tiles.insert((x, y));
+                shelters[shelter] = Some((x, y));
+                shelter += 1;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(robot, shelter);
+    (Robots { robots }, Map { shelters, tiles })
+}
+
+fn bfs(map: &Map, robots: Robots) -> usize {
+    let mut work = VecDeque::new();
+    work.push_back((0, robots));
+    let mut seen = FxHashSet::default();
+    seen.insert(robots);
+
+    while let Some((cost, robots)) = work.pop_front() {
+        let unsheltered = robots.robots.iter().position(|r| !map.shelters.contains(r));
+
+        let Some(i) = unsheltered else {
+            return cost;
+        };
+        let (row, col) = robots.robots[i].unwrap();
+
+        for next in [
+            (row - 1, col),
+            (row + 1, col),
+            (row, col - 1),
+            (row, col + 1),
+        ] {
+            if !map.tiles.contains(&next) || robots.robots.contains(&Some(next)) {
+                continue;
+            }
+            let mut moved = robots;
+            moved.robots[i] = Some(next);
+            if seen.insert(moved) {
+                work.push_back((cost + 1, moved));
+            }
+        }
+    }
+
+    panic!("Unable to shelter all bots");
+}
+
+pub fn part_1(s: &str) -> anyhow::Result<String> {
+    let n: usize = s
+        .split("\n\n")
+        .map(|s| {
+            let (bots, map) = parse(s);
+            bfs(&map, bots)
+        })
+        .product();
+    Ok(format!("{n}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EX1: &str = "###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################";
+
+    const EX2: &str = "#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################";
+
+    const EX3: &str = "#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################";
+
+    #[test]
+    fn solve_ex1() {
+        let (bots, map) = parse(EX1);
+        assert_eq!(28, bfs(&map, bots));
+    }
+
+    #[test]
+    fn solve_ex2() {
+        let (bots, map) = parse(EX2);
+        assert_eq!(36, bfs(&map, bots));
+    }
+
+    #[test]
+    fn solve_ex3() {
+        let (bots, map) = parse(EX3);
+        assert_eq!(48, bfs(&map, bots));
+    }
+}
