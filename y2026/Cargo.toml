@@ -11,6 +11,7 @@ fxhash.workspace = true
 nom.workspace = true
 anyhow.workspace = true
 highs = "2.0.0"
+tinyvec = "1.10"
 
 [dev-dependencies]
 quickcheck.workspace = true

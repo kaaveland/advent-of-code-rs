@@ -1,24 +1,23 @@
 use fxhash::{FxHashMap, FxHashSet};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, VecDeque};
+use tinyvec::ArrayVec;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 struct Map {
-    shelters: [Option<(usize, usize)>; 16],
-    tiles: FxHashSet<(usize, usize)>,
+    shelters: ArrayVec<[(u16, u16); 12]>,
+    tiles: FxHashSet<(u16, u16)>,
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 struct Robots {
-    robots: [Option<(usize, usize)>; 16],
+    robots: ArrayVec<[(u16, u16); 12]>,
 }
 
 fn parse(s: &str) -> (Robots, Map) {
     let mut tiles = FxHashSet::default();
-    let mut shelters = [None; 16];
-    let mut shelter = 0;
-    let mut robots = [None; 16];
-    let mut robot = 0;
+    let mut shelters = ArrayVec::new();
+    let mut robots = ArrayVec::new();
 
     for (x, y, ch) in s.trim().lines().enumerate().flat_map(|(y, row)| {
         row.trim()
@@ -26,24 +25,25 @@ fn parse(s: &str) -> (Robots, Map) {
             .enumerate()
             .map(move |(x, ch)| (x, y, ch))
     }) {
+        let x = x as u16;
+        let y = y as u16;
+
         match ch {
             '.' => {
                 tiles.insert((x, y));
             }
             '@' => {
                 tiles.insert((x, y));
-                robots[robot] = Some((x, y));
-                robot += 1;
+                robots.push((x, y));
             }
             'S' => {
                 tiles.insert((x, y));
-                shelters[shelter] = Some((x, y));
-                shelter += 1;
+                shelters.push((x, y));
             }
             _ => {}
         }
     }
-    assert_eq!(robot, shelter);
+    assert_eq!(robots.len(), shelters.len());
     (Robots { robots }, Map { shelters, tiles })
 }
 
@@ -59,7 +59,7 @@ fn bfs(map: &Map, robots: Robots) -> usize {
         let Some(i) = unsheltered else {
             return cost;
         };
-        let (row, col) = robots.robots[i].unwrap();
+        let (row, col) = robots.robots[i];
 
         for next in [
             (row - 1, col),
@@ -67,11 +67,11 @@ fn bfs(map: &Map, robots: Robots) -> usize {
             (row, col - 1),
             (row, col + 1),
         ] {
-            if !map.tiles.contains(&next) || robots.robots.contains(&Some(next)) {
+            if !map.tiles.contains(&next) || robots.robots.contains(&next) {
                 continue;
             }
             let mut moved = robots;
-            moved.robots[i] = Some(next);
+            moved.robots[i] = next;
             if seen.insert(moved) {
                 work.push_back((cost + 1, moved));
             }
@@ -92,9 +92,9 @@ pub fn part_1(s: &str) -> anyhow::Result<String> {
     Ok(format!("{n}"))
 }
 
-fn shelter_distances(map: &Map) -> FxHashMap<(usize, usize), usize> {
+fn shelter_distances(map: &Map) -> FxHashMap<(u16, u16), u16> {
     let mut dist = FxHashMap::default();
-    let mut work: VecDeque<_> = map.shelters.iter().flatten().map(|&s| (s, 0)).collect();
+    let mut work: VecDeque<_> = map.shelters.iter().map(|&s| (s, 0)).collect();
     while let Some(((x, y), d)) = work.pop_front() {
         if dist.contains_key(&(x, y)) {
             continue;
@@ -113,30 +113,27 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
     let dist = shelter_distances(map);
     // admissible heuristic for a*: we're at least as far away from the goal state as the
     // furthest robot is from a shelter
-    let h = |r: &Robots| {
-        r.robots
-            .iter()
-            .flatten()
-            .map(|p| dist[p])
-            .max()
-            .unwrap_or(0)
-    };
+    let h = |r: &Robots| r.robots.iter().map(|p| dist[p]).max().unwrap_or(0);
 
+    let mut states = vec![robots];
     let mut work = BinaryHeap::new();
-    work.push(Reverse((h(&robots), 0, robots)));
+    work.push(Reverse((h(&robots) as usize, 0, 0)));
     let mut seen = FxHashSet::default();
 
-    while let Some(Reverse((_, cost, robots))) = work.pop() {
+    while let Some(Reverse((_, cost, i))) = work.pop() {
+        let robots = states[i];
         if !seen.insert(robots) {
             continue;
         }
         if h(&robots) == 0 {
             return cost;
         }
-        for [dx, dy] in [[-1, 0], [1, 0], [0, -1], [0, 1]] {
+        for [dx, dy] in [[0, -1], [0, 1], [-1, 0], [1, 0]] {
             let next = Robots {
-                robots: robots.robots.map(|r| {
-                    r.map(|(x, y)| {
+                robots: robots
+                    .robots
+                    .iter()
+                    .map(|&(x, y)| {
                         let n = (x.wrapping_add_signed(dx), y.wrapping_add_signed(dy));
                         if map.tiles.contains(&n) {
                             n
@@ -144,10 +141,15 @@ fn broadcast_bfs(map: &Map, robots: Robots) -> usize {
                             (x, y)
                         }
                     })
-                }),
+                    .collect(),
             };
             if !seen.contains(&next) {
-                work.push(Reverse((cost + 1 + h(&next), cost + 1, next)));
+                states.push(next);
+                work.push(Reverse((
+                    cost + 1 + h(&next) as usize,
+                    cost + 1,
+                    states.len() - 1,
+                )));
             }
         }
     }
